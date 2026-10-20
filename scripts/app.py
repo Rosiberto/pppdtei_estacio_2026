@@ -847,3 +847,4 @@ def gerar_figuras_artigo(results, bairros_gdf):
 # (Descomente a linha abaixo se estiver rodando tudo de uma vez)
 bairros_gdf, _ = carregar_dados_recife()
 gerar_figuras_artigo(results, bairros_gdf)
+
