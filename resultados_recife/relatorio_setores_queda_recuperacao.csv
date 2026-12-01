@@ -1,0 +1,5 @@
+setor,media_sem_pct,media_com_pct,queda_max_sem_pp,queda_max_com_pp,recuperacao_sem_pct,recuperacao_com_pct
+energia,1.21,2.03,100.0,100.0,0.0,0.0
+telecom,0.97,0.93,100.0,100.0,0.0,0.0
+saude,0.93,0.93,100.0,100.0,0.0,0.0
+educacao,0.98,0.93,100.0,100.0,0.0,0.0

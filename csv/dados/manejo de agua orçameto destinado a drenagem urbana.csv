@@ -1,0 +1,51 @@
+﻿"Tabela 2228 - Número de municípios, total e os com serviço de manejo de águas pluviais, por percentual do orçamento destinado à drenagem urbana"
+"Variável - Municípios com serviços de manejo de águas pluviais"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"Ano x Percentual do orçamento destinado aos serviços"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"2000"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"Total geral de municípios";;"Total de municípios com os serviços"
+"BR";"1";"Brasil";"5507";"Unidades";"4327";"Unidades"
+"GR";"1";"Norte";"449";"Unidades";"222";"Unidades"
+"GR";"2";"Nordeste";"1787";"Unidades";"1227";"Unidades"
+"GR";"3";"Sudeste";"1666";"Unidades";"1468";"Unidades"
+"GR";"4";"Sul";"1159";"Unidades";"1094";"Unidades"
+"GR";"5";"Centro-Oeste";"446";"Unidades";"316";"Unidades"
+"UF";"26";"Pernambuco";"185";"Unidades";"169";"Unidades"
+"MU";"2611606";"Recife (PE)";"1";"Unidades";"1";"Unidades"
+"RS";"260101";"Recife - Recife (PE)";"14";"Unidades";"13";"Unidades"
+"RD";"530";"Distrito Federal e Entorno";"22";"Unidades";"15";"Unidades"
+"Fonte: IBGE - Pesquisa Nacional de Saneamento Básico"
+
+"Tabela 2228 - Número de municípios, total e os com serviço de manejo de águas pluviais, por percentual do orçamento destinado à drenagem urbana"
+"Variável - Municípios com serviços de manejo de águas pluviais - percentual do total geral"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"Ano x Percentual do orçamento destinado aos serviços"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"2000"
+"Nível";"Cód.";"Brasil, Região Metropolitana e Subdivisão até 2020, Região Integrada de Desenvolvimento até 2020, Grande Região, Unidade da Federação e Município";"Total geral de municípios";;"Total de municípios com os serviços"
+"BR";"1";"Brasil";"100,00";"";"78,57";""
+"GR";"1";"Norte";"100,00";"";"49,44";""
+"GR";"2";"Nordeste";"100,00";"";"68,66";""
+"GR";"3";"Sudeste";"100,00";"";"88,12";""
+"GR";"4";"Sul";"100,00";"";"94,39";""
+"GR";"5";"Centro-Oeste";"100,00";"";"70,85";""
+"UF";"26";"Pernambuco";"100,00";"";"91,35";""
+"MU";"2611606";"Recife (PE)";"100,00";"";"100,00";""
+"RS";"260101";"Recife - Recife (PE)";"100,00";"";"92,86";""
+"RD";"530";"Distrito Federal e Entorno";"100,00";"";"68,18";""
+"Fonte: IBGE - Pesquisa Nacional de Saneamento Básico"
+
+""
+"Legenda"
+"Símbolo";"Significado"
+"-";"Zero absoluto, não resultante de um cálculo ou arredondamento.
+Ex: Em determinado município não existem pessoas de 14 anos de idade sem instrução."
+"0";"Zero resultante de um cálculo ou arredondamento.
+Ex: A inflação do feijão em determinada Região Metropolitana foi 0.
+Determinado município produziu 400 kg de sementes de girassol e os dados da tabela são expressos em toneladas."
+"X";"Valor inibido para não identificar o informante.
+Ex: Determinado município só possui uma empresa produtora de cimento, logo o valor de sua produção deve ser inibido."
+"..";"Valor não se aplica.
+Ex: Não se pode obter o total da produção agrícola em determinado município quando os produtos agrícolas são contabilizados com unidades de medida distintas."
+"...";"Valor não disponível.
+Ex: A produção de feijão em determinado município não foi pesquisada ou determinado município não existia no ano da pesquisa."
+"A a Z
+(exceto X)";"Significa uma faixa de valores. Varia em função da tabela (se for o caso).
+Ex: O nível de precisão da produção estimada de combustíveis está na faixa A (95 a 100%)"
