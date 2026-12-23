@@ -207,9 +207,8 @@ class ModeloFalhasCascata:
         maior_componente = max(componentes, key=len)
         return len(maior_componente) / len(grafo.nodes())
 
-    def simular(self, cenario="random", serie_chuva=None,
-                 fracao=FRACAO, T_maximo=T_MAXIMO):
-        """Executa simulação completa."""
+    def _preparar_cenario(self, cenario, serie_chuva, fracao, T_maximo):
+        """Reinicia o modelo e aplica as condições iniciais do cenário."""
         self.reiniciar()
 
         if cenario == "random":
@@ -225,14 +224,25 @@ class ModeloFalhasCascata:
         else:
             raise ValueError(f"Cenário desconhecido: {cenario}")
 
-        metricas = self.calcular_metricas()
+        return serie_chuva, T_maximo
+
+    def _registrar_metricas(self, metricas):
+        """Guarda a fração ativa e o tamanho da maior componente no histórico."""
         self.historico.append(metricas["p"])
         self.serie_s.append(metricas["S_t"])
 
+    def _contar_ativos(self):
+        """Devolve o total de nós ativos nas duas camadas."""
+        return (
+            sum(self.rede.estado_energia.values())
+            + sum(self.rede.estado_telecom.values())
+        )
+
+    def _executar_passos(self, cenario, serie_chuva, T_maximo):
+        """Executa o laço de propagação até estabilizar ou atingir T_maximo."""
         passo = 0
         while passo < T_maximo:
-            ativos_anteriores = sum(self.rede.estado_energia.values()) + \
-                     sum(self.rede.estado_telecom.values())
+            ativos_anteriores = self._contar_ativos()
 
             if cenario == "climate" and passo < len(serie_chuva):
                 self.aplicar_choque_climatico(serie_chuva[passo])
@@ -241,28 +251,27 @@ class ModeloFalhasCascata:
             self.propagar_falha_estrutural()
 
             metricas = self.calcular_metricas()
-            self.historico.append(metricas["p"])
-            self.serie_s.append(metricas["S_t"])
+            self._registrar_metricas(metricas)
 
-            ativos_atuais = sum(self.rede.estado_energia.values()) + \
-                     sum(self.rede.estado_telecom.values())
-
+            ativos_atuais = self._contar_ativos()
             if ativos_atuais == ativos_anteriores and cenario != "climate":
                 break
 
             passo += 1
 
+    def _calcular_resultado_final(self):
+        """Calcula o limiar crítico e o índice IRU-P do estado final."""
         metricas_finais = self.calcular_metricas()
 
         pc_energia = calcular_pc(self.rede.grafo_energia)
         pc_telecom = calcular_pc(self.rede.grafo_telecom)
-        pc   = (pc_energia + pc_telecom) / 2
+        pc = (pc_energia + pc_telecom) / 2
 
-        tempo_estabilizacao    = len(self.historico) - 1
+        tempo_estabilizacao = len(self.historico) - 1
 
-        vetor_s    = np.array(self.serie_s)
+        vetor_s = np.array(self.serie_s)
         integral_s = integrar_trapezio(vetor_s, passo=1.0)
-        media_s     = integral_s / max(1, len(vetor_s) - 1)
+        media_s = integral_s / max(1, len(vetor_s) - 1)
 
         fracao_final = metricas_finais["p"]
         if pc < 1.0:
@@ -282,3 +291,17 @@ class ModeloFalhasCascata:
             "historico": self.historico.copy(),
             "S_t": self.serie_s.copy()
         }
+
+    def simular(self, cenario="random", serie_chuva=None,
+                 fracao=FRACAO, T_maximo=T_MAXIMO):
+        """Executa simulação completa: prepara, itera e resume."""
+        serie_chuva, T_maximo = self._preparar_cenario(
+            cenario, serie_chuva, fracao, T_maximo
+        )
+
+        metricas_iniciais = self.calcular_metricas()
+        self._registrar_metricas(metricas_iniciais)
+
+        self._executar_passos(cenario, serie_chuva, T_maximo)
+
+        return self._calcular_resultado_final()
