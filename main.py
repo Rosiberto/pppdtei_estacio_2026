@@ -3,11 +3,13 @@ import numpy as np
 import random as rand
 import pandas as pd
 
+from modelo.config import CAMINHO_CHUVA
+
 
 def carregar_serie_chuva():
     """Carrega a série horária de precipitação do INMET."""
     # dados reais horário de preciptação do INMET
-    df_chuva = pd.read_csv("csv/dados_tratados/chuva_horaria_recife.csv")
+    df_chuva = pd.read_csv(CAMINHO_CHUVA)
 
     # Converter data/hora
     df_chuva["data_hora"] = pd.to_datetime(
