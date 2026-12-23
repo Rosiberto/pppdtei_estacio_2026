@@ -48,20 +48,17 @@ PASTA_RESULTADOS = RAIZ_PROJETO / "resultados"
 PASTA_FIGURAS = RAIZ_PROJETO / "figuras"
 
 # Bairros considerados vulneráveis no cenário geoespacial.
-# A lista está congelada como estava em scripts/app.py para preservar os
-# resultados atuais; a vírgula ausente após "IBURA" e a grafia "SOLEDade"
-# devem ser corrigidas em um commit separado.
 BAIRROS_VULNERAVEIS = [
     "RECIFE", "BOA VISTA", "SANTO ANTONIO", "SAO JOSE",
-    "SANTANA", "ROSA E SILVA", "AGUA FRIA", "APURA",
-    "DOIS IRMAOS", "TAMANDARE", "IPUTINGA", "MADALENA",
-    "SANTO AMARO", "SOLEDade", "GUABIRABA", "PEIXINHOS",
-    "SANCHO", "CURADO", "CABANGA", "ENGENHO DO MEIO",
-    "TOTO", "ZUMBI", "IPSEP", "JORDAO", "SAN MARTIN",
-    "TEJIPIO", "CORDEIRO", "FUNDAO", "CAXANGA", "PINA", "IBURA"
-    "ALTO DO MANDU", "ALTO JOSE BONIFACIO", "IMBIRIBEIRA", "AFOGADOS",
-    "CORREGO DO JENIPAPO"
-    ]
+    "SANTANA", "AGUA FRIA", "DOIS IRMAOS", "IPUTINGA",
+    "MADALENA", "SANTO AMARO", "SOLEDADE", "GUABIRABA",
+    "PEIXINHOS", "SANCHO", "CURADO", "CABANGA",
+    "ENGENHO DO MEIO", "TOTO", "ZUMBI", "IPSEP",
+    "JORDAO", "SAN MARTIN", "TEJIPIO", "CORDEIRO",
+    "FUNDAO", "CAXANGA", "PINA", "IBURA",
+    "ALTO DO MANDU", "ALTO JOSE BONIFACIO", "IMBIRIBEIRA",
+    "AFOGADOS", "CORREGO DO JENIPAPO"
+]
 
 
 def configurar_reprodutibilidade():
