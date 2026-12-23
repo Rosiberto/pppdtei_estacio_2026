@@ -7,18 +7,18 @@ import warnings
 import numpy as np
 
 
-SEED = 42
+SEMENTE = 42
 
 # Parâmetros calibrados usados pelos experimentos principais.
-N_RUNS = 100
-N_RUNS_SENSIBILIDADE = 50
-N_ENERGY = 100
+N_EXECUCOES = 100
+N_EXECUCOES_SENSIBILIDADE = 50
+N_ENERGIA = 100
 N_TELECOM = 100
-ALPHA = 0.15
+ALFA = 0.15
 BETA = 0.85
-FRACTION = 0.15
+FRACAO = 0.15
 TOPOLOGIA = "scale_free"
-T_MAX = 30
+T_MAXIMO = 30
 
 # Caminhos relativos à raiz do projeto.
 RAIZ_PROJETO = Path(__file__).resolve().parent.parent
@@ -47,6 +47,6 @@ BAIRROS_VULNERAVEIS = [
 
 def configurar_reprodutibilidade():
     """Fixa as sementes e silencia avisos no ponto de entrada."""
-    random.seed(SEED)
-    np.random.seed(SEED)
+    random.seed(SEMENTE)
+    np.random.seed(SEMENTE)
     warnings.filterwarnings('ignore')

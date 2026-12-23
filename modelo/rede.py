@@ -3,97 +3,97 @@
 import networkx as nx
 import numpy as np
 
-from modelo.config import N_ENERGY, N_TELECOM, SEED, TOPOLOGIA
+from modelo.config import N_ENERGIA, N_TELECOM, SEMENTE, TOPOLOGIA
 
 
-class InterdependentNetwork:
+class RedeInterdependente:
     """
     Rede multilayer com correções para capturar vulnerabilidade realista.
     """
 
-    def __init__(self, n_energy=N_ENERGY, n_telecom=N_TELECOM,
-                 topology=TOPOLOGIA, bairros=None):
-        self.n_energy  = n_energy
+    def __init__(self, n_energia=N_ENERGIA, n_telecom=N_TELECOM,
+                 topologia=TOPOLOGIA, bairros=None):
+        self.n_energia  = n_energia
         self.n_telecom = n_telecom
-        self.topology  = topology
+        self.topologia  = topologia
         self.bairros   = bairros
 
-        self.G_E = self._build_topology(n_energy)
-        self.G_T = self._build_topology(n_telecom)
+        self.grafo_energia = self._construir_topologia(n_energia)
+        self.grafo_telecom = self._construir_topologia(n_telecom)
 
-        self._assign_spatial_coordinates()
-        self.dependencies = self._build_coupling()
+        self._atribuir_coordenadas_espaciais()
+        self.dependencias = self._construir_acoplamento()
 
-        self.state_E = {n: 1 for n in self.G_E.nodes()}
-        self.state_T = {n: 1 for n in self.G_T.nodes()}
+        self.estado_energia = {no: 1 for no in self.grafo_energia.nodes()}
+        self.estado_telecom = {no: 1 for no in self.grafo_telecom.nodes()}
 
-    def _build_topology(self, n):
+    def _construir_topologia(self, numero_nos):
         """Constrói topologia scale-free com m=3 (mais hubs)."""
-        if self.topology == "scale_free":
-            m = 3  # AUMENTADO de 2 para 3 (mais conexões por nó)
-            G = nx.barabasi_albert_graph(n, m, seed=SEED)
-        elif self.topology == "small_world":
-            G = nx.watts_strogatz_graph(n, k=6, p=0.1, seed=SEED)
-        elif self.topology == "random":
-            G = nx.erdos_renyi_graph(n, p=0.15, seed=SEED)
+        if self.topologia == "scale_free":
+            conexoes_por_no = 3  # AUMENTADO de 2 para 3 (mais conexões por nó)
+            grafo = nx.barabasi_albert_graph(numero_nos, conexoes_por_no, seed=SEMENTE)
+        elif self.topologia == "small_world":
+            grafo = nx.watts_strogatz_graph(numero_nos, k=6, p=0.1, seed=SEMENTE)
+        elif self.topologia == "random":
+            grafo = nx.erdos_renyi_graph(numero_nos, p=0.15, seed=SEMENTE)
         else:
-            raise ValueError(f"Topologia desconhecida: {self.topology}")
-        return G
+            raise ValueError(f"Topologia desconhecida: {self.topologia}")
+        return grafo
 
-    def _assign_spatial_coordinates(self):
+    def _atribuir_coordenadas_espaciais(self):
         """Distribui nós espacialmente nos bairros."""
         if self.bairros is None or len(self.bairros) == 0:
-            for G in [self.G_E, self.G_T]:
-                for n in G.nodes():
-                    G.nodes[n]["lon"] = -34.9 + np.random.uniform(-0.05, 0.05)
-                    G.nodes[n]["lat"] = -8.05 + np.random.uniform(-0.05, 0.05)
-                    G.nodes[n]["bairro"] = "UNKNOWN"
+            for grafo in [self.grafo_energia, self.grafo_telecom]:
+                for no in grafo.nodes():
+                    grafo.nodes[no]["lon"] = -34.9 + np.random.uniform(-0.05, 0.05)
+                    grafo.nodes[no]["lat"] = -8.05 + np.random.uniform(-0.05, 0.05)
+                    grafo.nodes[no]["bairro"] = "UNKNOWN"
             return
 
         bairros_wgs84 = self.bairros.copy()
         if bairros_wgs84.crs.to_epsg() != 4326:
             bairros_wgs84 = bairros_wgs84.to_crs(epsg=4326)
 
-        bairros_list = bairros_wgs84["bairro"].tolist()
-        centroids    = list(bairros_wgs84.geometry.centroid)
+        lista_bairros = bairros_wgs84["bairro"].tolist()
+        centroides    = list(bairros_wgs84.geometry.centroid)
 
-        for G in [self.G_E, self.G_T]:
-            for n in G.nodes():
-                idx                  = np.random.randint(0, len(bairros_list))
-                G.nodes[n]["bairro"] = bairros_list[idx]
-                c                    = centroids[idx]
-                G.nodes[n]["lon"]    = c.x + np.random.uniform(-0.005, 0.005)
-                G.nodes[n]["lat"]    = c.y + np.random.uniform(-0.005, 0.005)
+        for grafo in [self.grafo_energia, self.grafo_telecom]:
+            for no in grafo.nodes():
+                indice                  = np.random.randint(0, len(lista_bairros))
+                grafo.nodes[no]["bairro"] = lista_bairros[indice]
+                centroide                    = centroides[indice]
+                grafo.nodes[no]["lon"]    = centroide.x + np.random.uniform(-0.005, 0.005)
+                grafo.nodes[no]["lat"]    = centroide.y + np.random.uniform(-0.005, 0.005)
 
-    def _build_coupling(self):
+    def _construir_acoplamento(self):
         """
         Acoplamento MAIS FORTE: 85% espacial + 15% aleatório.
         Isso aumenta a correlação entre falhas nas duas camadas.
         """
-        deps = {}
-        energy_nodes = list(self.G_E.nodes())
+        dependencias = {}
+        nos_energia = list(self.grafo_energia.nodes())
 
-        for t in self.G_T.nodes():
-            t_lon = self.G_T.nodes[t]["lon"]
-            t_lat = self.G_T.nodes[t]["lat"]
+        for no_telecom in self.grafo_telecom.nodes():
+            lon_telecom = self.grafo_telecom.nodes[no_telecom]["lon"]
+            lat_telecom = self.grafo_telecom.nodes[no_telecom]["lat"]
 
-            dists = []
-            for e in energy_nodes:
-                e_lon = self.G_E.nodes[e]["lon"]
-                e_lat = self.G_E.nodes[e]["lat"]
-                d     = np.sqrt((t_lon - e_lon)**2 + (t_lat - e_lat)**2)
-                dists.append((e, d))
+            distancias = []
+            for no_energia in nos_energia:
+                lon_energia = self.grafo_energia.nodes[no_energia]["lon"]
+                lat_energia = self.grafo_energia.nodes[no_energia]["lat"]
+                distancia     = np.sqrt((lon_telecom - lon_energia)**2 + (lat_telecom - lat_energia)**2)
+                distancias.append((no_energia, distancia))
 
             # AUMENTADO de 70% para 85% acoplamento espacial
             if np.random.random() < 0.85:
-                dists.sort(key=lambda x: x[1])
-                deps[t] = dists[0][0]
+                distancias.sort(key=lambda par: par[1])
+                dependencias[no_telecom] = distancias[0][0]
             else:
-                deps[t] = np.random.choice(energy_nodes)
+                dependencias[no_telecom] = np.random.choice(nos_energia)
 
-        return deps
+        return dependencias
 
-    def reset(self):
+    def reiniciar(self):
         """Reinicia estados."""
-        self.state_E = {n: 1 for n in self.G_E.nodes()}
-        self.state_T = {n: 1 for n in self.G_T.nodes()}
+        self.estado_energia = {no: 1 for no in self.grafo_energia.nodes()}
+        self.estado_telecom = {no: 1 for no in self.grafo_telecom.nodes()}
