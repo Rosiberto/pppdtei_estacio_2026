@@ -13,22 +13,22 @@ if str(RAIZ_PROJETO) not in sys.path:
     sys.path.insert(0, str(RAIZ_PROJETO))
 
 from modelo.config import (  # noqa: E402
-    ALPHA,
+    ALFA,
     BETA,
-    FRACTION,
-    N_ENERGY,
-    N_RUNS,
-    N_RUNS_SENSIBILIDADE,
+    FRACAO,
+    N_ENERGIA,
+    N_EXECUCOES,
+    N_EXECUCOES_SENSIBILIDADE,
     N_TELECOM,
     PASTA_RESULTADOS,
     configurar_reprodutibilidade,
 )
 from modelo.dados import carregar_dados_recife  # noqa: E402
 from modelo.experimentos import (  # noqa: E402
-    aggregate_results,
-    run_monte_carlo,
-    sensitivity_analysis,
-    statistical_comparison,
+    agregar_resultados,
+    executar_monte_carlo,
+    analise_sensibilidade,
+    comparacao_estatistica,
 )
 from modelo.relatorios import gerar_figuras_artigo  # noqa: E402
 
@@ -37,7 +37,7 @@ from modelo.relatorios import gerar_figuras_artigo  # noqa: E402
 # EXECUÇÃO PRINCIPAL
 # =============================================================================
 
-def main():
+def principal():
     configurar_reprodutibilidade()
     print("=" * 70)
     print("MODELO DE FALHAS EM CASCATA - RECIFE (VERSÃO CALIBRADA)")
@@ -60,71 +60,71 @@ def main():
 
     print(f"  Evento crítico em {dia_critico}: {chuva_evento.sum():.1f} mm em {len(chuva_evento)}h")
 
-    print(f"\n[2/6] Simulação - Cenário Aleatório ({N_RUNS} rodadas)...")
-    res_random   = run_monte_carlo(
-        n_runs   = N_RUNS, scenario="random",
-        n_energy = N_ENERGY, n_telecom=N_TELECOM,
-        alpha    = ALPHA, beta=BETA, fraction=FRACTION,
+    print(f"\n[2/6] Simulação - Cenário Aleatório ({N_EXECUCOES} rodadas)...")
+    resultados_aleatorio   = executar_monte_carlo(
+        n_execucoes   = N_EXECUCOES, cenario="random",
+        n_energia = N_ENERGIA, n_telecom=N_TELECOM,
+        alfa    = ALFA, beta=BETA, fracao=FRACAO,
         bairros  = bairros
     )
-    agg_random = aggregate_results(res_random)
+    agregado_aleatorio = agregar_resultados(resultados_aleatorio)
 
-    print(f"\n[3/6] Simulação - Cenário Direcionado ({N_RUNS} rodadas)...")
-    res_targeted = run_monte_carlo(
-        n_runs   = N_RUNS, scenario="targeted",
-        n_energy = N_ENERGY, n_telecom=N_TELECOM,
-        alpha    = ALPHA, beta=BETA, fraction=FRACTION,
+    print(f"\n[3/6] Simulação - Cenário Direcionado ({N_EXECUCOES} rodadas)...")
+    resultados_direcionado = executar_monte_carlo(
+        n_execucoes   = N_EXECUCOES, cenario="targeted",
+        n_energia = N_ENERGIA, n_telecom=N_TELECOM,
+        alfa    = ALFA, beta=BETA, fracao=FRACAO,
         bairros  = bairros
     )
-    agg_targeted = aggregate_results(res_targeted)
+    agregado_direcionado = agregar_resultados(resultados_direcionado)
 
-    print(f"\n[4/6] Simulação - Cenário Geoespacial ({N_RUNS} rodadas)...")
-    res_geospatial = run_monte_carlo(
-        n_runs     = N_RUNS, scenario="geospatial",
-        n_energy   = N_ENERGY, n_telecom=N_TELECOM,
-        alpha      = ALPHA, beta=BETA, fraction=FRACTION,
+    print(f"\n[4/6] Simulação - Cenário Geoespacial ({N_EXECUCOES} rodadas)...")
+    resultados_geoespacial = executar_monte_carlo(
+        n_execucoes     = N_EXECUCOES, cenario="geospatial",
+        n_energia   = N_ENERGIA, n_telecom=N_TELECOM,
+        alfa      = ALFA, beta=BETA, fracao=FRACAO,
         bairros    = bairros
     )
-    agg_geospatial = aggregate_results(res_geospatial)
+    agregado_geoespacial = agregar_resultados(resultados_geoespacial)
 
     print("\n" + "=" * 70)
-    print(f"TABELA 1: Métricas de resiliência ({N_RUNS} repetições)")
+    print(f"TABELA 1: Métricas de resiliência ({N_EXECUCOES} repetições)")
     print("=" * 70)
     print(f"{'Cenário':<15} {'R_E':<15} {'R_T':<15} {'IRU-P':<15} {'Tempo T':<10}")
     print("-" * 70)
 
-    for nome, agg in [("Aleatório", agg_random),
-                       ("Direcionado", agg_targeted),
-                       ("Geoespacial", agg_geospatial)]:
+    for nome, agregado in [("Aleatório", agregado_aleatorio),
+                       ("Direcionado", agregado_direcionado),
+                       ("Geoespacial", agregado_geoespacial)]:
         print(f"{nome:<15} "
-              f"{agg['R_E']['mean']:.2f} ± {agg['R_E']['std']:.2f}   "
-              f"{agg['R_T']['mean']:.2f} ± {agg['R_T']['std']:.2f}   "
-              f"{agg['IRU-P']['mean']:.2f} ± {agg['IRU-P']['std']:.2f}   "
-              f"{agg['T']['mean']:.1f}")
+              f"{agregado['R_E']['media']:.2f} ± {agregado['R_E']['desvio']:.2f}   "
+              f"{agregado['R_T']['media']:.2f} ± {agregado['R_T']['desvio']:.2f}   "
+              f"{agregado['IRU-P']['media']:.2f} ± {agregado['IRU-P']['desvio']:.2f}   "
+              f"{agregado['T']['media']:.1f}")
 
     print("\n[5/6] Análise estatística (teste t de Student)...")
-    results_dict = {
-        "random": res_random,
-        "targeted": res_targeted,
-        "geospatial": res_geospatial
+    resultados_por_cenario = {
+        "random": resultados_aleatorio,
+        "targeted": resultados_direcionado,
+        "geospatial": resultados_geoespacial
     }
-    comp_df = statistical_comparison(results_dict)
-    print(comp_df.to_string(index=False))
+    df_comparacao = comparacao_estatistica(resultados_por_cenario)
+    print(df_comparacao.to_string(index=False))
 
     print("\n[6/6] Análise de sensibilidade (beta)...")
-    beta_values     = np.arange(0.1, 1.0, 0.1)
-    sens_df         = sensitivity_analysis(
-        beta_values = beta_values,
-        n_runs      = N_RUNS_SENSIBILIDADE,
-        scenario    = "geospatial",
-        n_energy    = N_ENERGY,
+    valores_beta     = np.arange(0.1, 1.0, 0.1)
+    df_sensibilidade         = analise_sensibilidade(
+        valores_beta = valores_beta,
+        n_execucoes      = N_EXECUCOES_SENSIBILIDADE,
+        cenario    = "geospatial",
+        n_energia    = N_ENERGIA,
         n_telecom   = N_TELECOM,
         bairros     = bairros
     )
 
     PASTA_RESULTADOS.mkdir(exist_ok=True)
-    comp_df.to_csv(PASTA_RESULTADOS / "comparacao_estatistica.csv", index=False)
-    sens_df.to_csv(PASTA_RESULTADOS / "analise_sensibilidade.csv", index=False)
+    df_comparacao.to_csv(PASTA_RESULTADOS / "comparacao_estatistica.csv", index=False)
+    df_sensibilidade.to_csv(PASTA_RESULTADOS / "analise_sensibilidade.csv", index=False)
 
     print("\n" + "=" * 70)
     print("SIMULAÇÃO CONCLUÍDA")
@@ -132,15 +132,15 @@ def main():
     print("=" * 70)
 
     return {
-        "random": res_random,
-        "targeted": res_targeted,
-        "geospatial": res_geospatial,
-        "sensitivity": sens_df,
-        "comparison": comp_df
+        "random": resultados_aleatorio,
+        "targeted": resultados_direcionado,
+        "geospatial": resultados_geoespacial,
+        "sensitivity": df_sensibilidade,
+        "comparison": df_comparacao
     }
 
 
 if __name__ == "__main__":
-    results = main()
-    bairros_gdf, _ = carregar_dados_recife()
-    gerar_figuras_artigo(results, bairros_gdf)
+    resultados = principal()
+    bairros_geo, _ = carregar_dados_recife()
+    gerar_figuras_artigo(resultados, bairros_geo)

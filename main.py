@@ -8,7 +8,7 @@ from modelo.config import CAMINHO_CHUVA
 
 def carregar_serie_chuva():
     """Carrega a série horária de precipitação do INMET."""
-    # dados reais horário de preciptação do INMET
+    # dados reais horário de precipitação do INMET
     df_chuva = pd.read_csv(CAMINHO_CHUVA)
 
     # Converter data/hora
@@ -34,215 +34,151 @@ def carregar_serie_chuva():
     return df_chuva["precipitacao_mm"].to_numpy()
 
 
-class CascadingFailureModel:
-    # n_energy        - nr de nós da rede de energia (ex.: 30 substação)
+class ModeloCascataLegado:
+    # n_energia       - nr de nós da rede de energia (ex.: 30 subestações)
     # n_telecom       - nr de nós da rede telecom
-    # alpha           - taxa de falha ou probabilidade ou sensibilidade
+    # alfa            - taxa de falha ou probabilidade ou sensibilidade
     # beta            - representa a dependência, propagação ou influência entre os sistemas
-    # dependency_type - define o tipo de dependência entre os componentes do sistemas
-    def __init__(self, n_energy=30, n_telecom=30, 
-                 alpha=0.05, beta=0.7, 
-                 dependency_type="partial"):
-        
-        self.n_energy        = n_energy
-        self.n_telecom       = n_telecom
-        self.alpha           = alpha
-        self.beta            = beta
-        self.dependency_type = dependency_type
+    # tipo_dependencia - define o tipo de dependência entre os componentes dos sistemas
+    def __init__(self, n_energia=30, n_telecom=30,
+                 alfa=0.05, beta=0.7,
+                 tipo_dependencia="partial"):
 
-        # duas possibilidade, escolher uma delas
-        # criação dos nós com 10% de probabilidade de existir
-        '''
-        self.G_energy  = nx.erdos_renyi_graph(n_energy, 0.1)
-        self.G_telecom = nx.erdos_renyi_graph(n_telecom, 0.1)
-        '''
+        self.n_energia        = n_energia
+        self.n_telecom        = n_telecom
+        self.alfa             = alfa
+        self.beta             = beta
+        self.tipo_dependencia = tipo_dependencia
 
-        self.G_energy  = nx.path_graph(n_energy)
-        self.G_telecom = nx.path_graph(n_telecom)
+        self.grafo_energia  = nx.path_graph(n_energia)
+        self.grafo_telecom  = nx.path_graph(n_telecom)
 
-        
-        self.energy_states  = {i:1 for i in self.G_energy.nodes()}
-        self.telecom_states = {i:1 for i in self.G_telecom.nodes()}
+        self.estado_energia  = {no: 1 for no in self.grafo_energia.nodes()}
+        self.estado_telecom  = {no: 1 for no in self.grafo_telecom.nodes()}
 
-        # Dependência: cada telecom depende de um nó elétrico aleatório
-        # para teste inicial
-        '''
-        self.dependencies = {t: rand.choice(list(self.G_energy.nodes()))
-                             for t in self.G_telecom.nodes()}
-        '''
-        
-        # a dependência aqui é determinístico
-        self.dependencies = { t: t for t in self.G_telecom.nodes() }
+        # a dependência aqui é determinística
+        self.dependencias = {no: no for no in self.grafo_telecom.nodes()}
 
-
-        # Geração de chuva artificial (aleatória)
         # Vulnerabilidade estrutural aleatória
-        # theta = 0.5 : componente relativamente resistente
-        # theta = 1.0 : vulnerabilidade média
-        # theta = 1.5 : componente mais vulnerável
-        self.vulnerability_energy  = {i: rand.uniform(0.5,1.5)
-                                     for i in self.G_energy.nodes()}
-        self.vulnerability_telecom = {i: rand.uniform(0.5,1.5)
-                                     for i in self.G_telecom.nodes()}
+        # vulnerabilidade = 0.5 : componente relativamente resistente
+        # vulnerabilidade = 1.0 : vulnerabilidade média
+        # vulnerabilidade = 1.5 : componente mais vulnerável
+        self.vulnerabilidade_energia  = {no: rand.uniform(0.5, 1.5)
+                                         for no in self.grafo_energia.nodes()}
+        self.vulnerabilidade_telecom = {no: rand.uniform(0.5, 1.5)
+                                        for no in self.grafo_telecom.nodes()}
 
         # se vulnerabilidade 1, todos são vulneráveis
-        self.vulnerability_energy = { i: 1.0 for i in self.G_energy.nodes() }
+        self.vulnerabilidade_energia = {no: 1.0 for no in self.grafo_energia.nodes()}
+        self.vulnerabilidade_telecom = {no: 1.0 for no in self.grafo_telecom.nodes()}
 
-        self.vulnerability_telecom = { i: 1.0 for i in self.G_telecom.nodes() }
+        self.historico = []
 
-        
-        self.history = []
-
-    def climate_failure_probability(self, node, layer, rain_intensity):
-        if layer == "energy":
-            theta = self.vulnerability_energy[node]
+    def probabilidade_falha_climatica(self, no, camada, intensidade_chuva):
+        if camada == "energy":
+            vulnerabilidade = self.vulnerabilidade_energia[no]
         else:
-            theta = self.vulnerability_telecom[node]
+            vulnerabilidade = self.vulnerabilidade_telecom[no]
 
         # cálculo da probabilidade de falha climática
-        # alpha          - sensibilidade global ao envento
-        # theta          - vulnerabilidade específica do nó
-        # rain_intensity - intensidade da chuva
-        return 1 - np.exp(-self.alpha * theta * rain_intensity)
-    
-    def apply_climate_shock(self, rain_intensity):
-        for node in self.G_energy.nodes():
-            if self.energy_states[node] == 1:
-                if rand.random() < self.climate_failure_probability(node,"energy",rain_intensity):
-                    self.energy_states[node] = 0
-                    
-        for node in self.G_telecom.nodes():
-            if self.telecom_states[node] == 1:
-                if rand.random() < self.climate_failure_probability(node,"telecom",rain_intensity):
-                    self.telecom_states[node] = 0
-                    
-    def apply_dependency(self):
-        for t_node, e_node in self.dependencies.items():
-            if self.telecom_states[t_node] == 1:
-                if self.dependency_type == "total":
-                    if self.energy_states[e_node] == 0:
-                        self.telecom_states[t_node] = 0
+        # alfa             - sensibilidade global ao evento
+        # vulnerabilidade  - vulnerabilidade específica do nó
+        # intensidade_chuva - intensidade da chuva
+        return 1 - np.exp(-self.alfa * vulnerabilidade * intensidade_chuva)
+
+    def aplicar_choque_climatico(self, intensidade_chuva):
+        for no in self.grafo_energia.nodes():
+            if self.estado_energia[no] == 1:
+                if rand.random() < self.probabilidade_falha_climatica(no, "energy", intensidade_chuva):
+                    self.estado_energia[no] = 0
+
+        for no in self.grafo_telecom.nodes():
+            if self.estado_telecom[no] == 1:
+                if rand.random() < self.probabilidade_falha_climatica(no, "telecom", intensidade_chuva):
+                    self.estado_telecom[no] = 0
+
+    def aplicar_dependencia(self):
+        for no_telecom, no_energia in self.dependencias.items():
+            if self.estado_telecom[no_telecom] == 1:
+                if self.tipo_dependencia == "total":
+                    if self.estado_energia[no_energia] == 0:
+                        self.estado_telecom[no_telecom] = 0
                 else:
-                    if self.energy_states[e_node] == 0:
+                    if self.estado_energia[no_energia] == 0:
                         if rand.random() < self.beta:
-                            self.telecom_states[t_node] = 0
-                            
-    def apply_structural_failure(self):
-        
+                            self.estado_telecom[no_telecom] = 0
+
+    def aplicar_falha_estrutural(self):
         # Energia
-        active_energy = [n for n,s in self.energy_states.items() if s==1]
-        G_sub = self.G_energy.subgraph(active_energy)
-        if len(G_sub) > 0:
-            largest_cc = max(nx.connected_components(G_sub), key=len)
-            for node in active_energy:
-                if node not in largest_cc:
-                    self.energy_states[node] = 0
-        
+        nos_ativos_energia = [no for no, estado in self.estado_energia.items() if estado == 1]
+        subgrafo = self.grafo_energia.subgraph(nos_ativos_energia)
+        if len(subgrafo) > 0:
+            maior_componente = max(nx.connected_components(subgrafo), key=len)
+            for no in nos_ativos_energia:
+                if no not in maior_componente:
+                    self.estado_energia[no] = 0
+
         # Telecom
-        active_telecom = [n for n,s in self.telecom_states.items() if s==1]
-        G_sub = self.G_telecom.subgraph(active_telecom)
-        if len(G_sub) > 0:
-            largest_cc = max(nx.connected_components(G_sub), key=len)
-            for node in active_telecom:
-                if node not in largest_cc:
-                    self.telecom_states[node] = 0
-                    
-    def resilience_metric(self):
-        total_nodes  = self.n_energy + self.n_telecom
-        active_nodes = sum(self.energy_states.values()) + sum(self.telecom_states.values())
-        return active_nodes / total_nodes
+        nos_ativos_telecom = [no for no, estado in self.estado_telecom.items() if estado == 1]
+        subgrafo = self.grafo_telecom.subgraph(nos_ativos_telecom)
+        if len(subgrafo) > 0:
+            maior_componente = max(nx.connected_components(subgrafo), key=len)
+            for no in nos_ativos_telecom:
+                if no not in maior_componente:
+                    self.estado_telecom[no] = 0
 
-    # simulação fixa com 10 iterações
-    '''
-    def simulate(self, T=10, rain_series=None):
-    '''
-    def simulate(self, rain_series):    
+    def metrica_resiliencia(self):
+        total_nos  = self.n_energia + self.n_telecom
+        nos_ativos = sum(self.estado_energia.values()) + sum(self.estado_telecom.values())
+        return nos_ativos / total_nos
 
-        # códigos comentados para usar os dados reais. se for usar dados fictícios comentar os ativos e retirar os comentários dos inativos
-        '''
-        if rain_series is None:
-            rain_series = np.random.uniform(0,50,T)
-        
-        for t in range(T):
-            self.apply_climate_shock(rain_series[t])
-            self.apply_dependency()
-            self.apply_structural_failure()
-            self.history.append(self.resilience_metric())
-        
-        return self.history
-        '''
-        
-        T = len(rain_series)
-        
-        '''
-        for rain in rain_series:
+    def simular(self, serie_chuva):
+        num_passos = len(serie_chuva)
 
-                self.apply_climate_shock(rain)
-                self.apply_dependency()
-                self.apply_structural_failure()
-
-                self.history.append(
-                    self.resilience_metric()
-                )
-        '''
-        
-        for t in range(T):
-
+        for passo in range(num_passos):
             # Chuva
-            self.apply_climate_shock(rain_series[t])
-
-            energy_before  = sum(self.energy_states.values())
-            telecom_before = sum(self.telecom_states.values())
+            self.aplicar_choque_climatico(serie_chuva[passo])
 
             # Dependência
-            self.apply_dependency()
-
-            energy_after_dep = sum(self.energy_states.values())
-            telecom_after_dep = sum(self.telecom_states.values())
+            self.aplicar_dependencia()
 
             # Falha estrutural
-            self.apply_structural_failure()
+            self.aplicar_falha_estrutural()
 
-            energy_final  = sum(self.energy_states.values())
-            telecom_final = sum(self.telecom_states.values())
+            energia_final  = sum(self.estado_energia.values())
+            telecom_final = sum(self.estado_telecom.values())
 
-            resilience = self.resilience_metric()
-
-            self.history.append(resilience)
+            resiliencia = self.metrica_resiliencia()
+            self.historico.append(resiliencia)
 
             # Mostrar somente quando existe chuva
-            if rain_series[t] > 0:
-
+            if serie_chuva[passo] > 0:
                 print(
-                    f"{t}: "
-                    f"chuva={rain_series[t]:.2f} mm | "
-                    f"energia={energy_final}/{self.n_energy} | "
+                    f"{passo}: "
+                    f"chuva={serie_chuva[passo]:.2f} mm | "
+                    f"energia={energia_final}/{self.n_energia} | "
                     f"telecom={telecom_final}/{self.n_telecom} | "
-                    f"resiliência={resilience:.4f}"
+                    f"resiliência={resiliencia:.4f}"
                 )
 
-        return self.history
+        return self.historico
 
 
-def main():
-    rain_series = carregar_serie_chuva()
-    model = CascadingFailureModel(
-        n_energy        = 40,
-        n_telecom       = 40,
-        alpha           = 0.08, # quanto > alpha, > a probabilidade de falha provocada pela chuva
-        beta            = 0.6,  # se o componente elétrico do qual um componente de telecom depende falhar, existe 60% de probabilidade do componente de telecom falhar também.
-        dependency_type = "partial"  # ou "total"
+def principal():
+    serie_chuva = carregar_serie_chuva()
+    modelo = ModeloCascataLegado(
+        n_energia        = 40,
+        n_telecom        = 40,
+        alfa             = 0.08,  # quanto maior alfa, maior a probabilidade de falha provocada pela chuva
+        beta             = 0.6,   # se o componente elétrico do qual um componente de telecom depende falhar, há 60% de probabilidade de o componente de telecom falhar também.
+        tipo_dependencia = "partial"  # ou "total"
     )
 
-    # comentado para usar dados reais de precipitação do INMET
-    '''
-    resilience = model.simulate(T=20)
-    '''
-    resilience = model.simulate(rain_series)
+    resiliencia = modelo.simular(serie_chuva)
 
-    print("Histórico de Resiliência:", resilience)
-    print("Robustez Média:", np.mean(resilience))
+    print("Histórico de Resiliência:", resiliencia)
+    print("Robustez Média:", np.mean(resiliencia))
 
 
 if __name__ == "__main__":
-    main()
+    principal()

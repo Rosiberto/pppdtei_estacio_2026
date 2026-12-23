@@ -4,112 +4,118 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from modelo.cascata import CascadingFailureModel
+from modelo.cascata import ModeloFalhasCascata
 from modelo.config import (
-    ALPHA,
+    ALFA,
     BETA,
-    FRACTION,
-    N_ENERGY,
-    N_RUNS,
-    N_RUNS_SENSIBILIDADE,
+    FRACAO,
+    N_ENERGIA,
+    N_EXECUCOES,
+    N_EXECUCOES_SENSIBILIDADE,
     N_TELECOM,
     TOPOLOGIA,
 )
-from modelo.rede import InterdependentNetwork
+from modelo.rede import RedeInterdependente
 
 
-def run_monte_carlo(n_runs=N_RUNS, scenario="random",
-                    n_energy=N_ENERGY, n_telecom=N_TELECOM,
-                    alpha=ALPHA, beta=BETA, fraction=FRACTION,
-                    rain_series=None, bairros=None):
-    """Executa n_runs simulações."""
-    results = []
+def executar_monte_carlo(n_execucoes=N_EXECUCOES, cenario="random",
+                    n_energia=N_ENERGIA, n_telecom=N_TELECOM,
+                    alfa=ALFA, beta=BETA, fracao=FRACAO,
+                    serie_chuva=None, bairros=None):
+    """Executa n_execucoes simulações."""
+    resultados = []
 
-    for i in range(n_runs):
-        net = InterdependentNetwork(
-            n_energy  = n_energy,
+    for _ in range(n_execucoes):
+        rede = RedeInterdependente(
+            n_energia  = n_energia,
             n_telecom = n_telecom,
-            topology  = TOPOLOGIA,
+            topologia = TOPOLOGIA,
             bairros   = bairros
         )
 
-        model = CascadingFailureModel(net, alpha=alpha, beta=beta)
+        modelo = ModeloFalhasCascata(rede, alfa=alfa, beta=beta)
 
-        if scenario == "climate":
-            res = model.simulate(scenario="climate", rain_series=rain_series)
+        if cenario == "climate":
+            resultado = modelo.simular(cenario="climate", serie_chuva=serie_chuva)
         else:
-            res = model.simulate(scenario=scenario, fraction=fraction)
+            resultado = modelo.simular(cenario=cenario, fracao=fracao)
 
-        results.append(res)
+        resultados.append(resultado)
 
-    return results
+    return resultados
 
 
-def aggregate_results(results):
+def agregar_resultados(resultados):
     """Agrega resultados."""
-    metrics = ["R_E", "R_T", "T", "IRU-P"]
-    agg     = {}
+    metricas = ["R_E", "R_T", "T", "IRU-P"]
+    agregado     = {}
 
-    for m in metrics:
-        values = [r[m] for r in results]
-        agg[m] = {
-            "mean": np.mean(values),
-            "std": np.std(values, ddof=1)
+    for metrica in metricas:
+        valores = [resultado[metrica] for resultado in resultados]
+        agregado[metrica] = {
+            "media": np.mean(valores),
+            "desvio": np.std(valores, ddof=1)
         }
 
-    return agg
+    return agregado
 
 
-def statistical_comparison(results_dict):
+def comparacao_estatistica(resultados_por_cenario):
     """Teste t de Student."""
-    metrics     = ["R_E", "R_T", "T", "IRU-P"]
-    comparisons = []
+    metricas     = ["R_E", "R_T", "T", "IRU-P"]
+    comparacoes = []
 
-    scenarios   = list(results_dict.keys())
+    cenarios   = list(resultados_por_cenario.keys())
 
-    for m in metrics:
-        for i in range(len(scenarios)):
-            for j in range(i+1, len(scenarios)):
-                s1, s2 = scenarios[i], scenarios[j]
-                v1     = [r[m] for r in results_dict[s1]]
-                v2     = [r[m] for r in results_dict[s2]]
+    for metrica in metricas:
+        for indice_1 in range(len(cenarios)):
+            for indice_2 in range(indice_1 + 1, len(cenarios)):
+                cenario_1, cenario_2 = cenarios[indice_1], cenarios[indice_2]
+                valores_1 = [
+                    resultado[metrica]
+                    for resultado in resultados_por_cenario[cenario_1]
+                ]
+                valores_2 = [
+                    resultado[metrica]
+                    for resultado in resultados_por_cenario[cenario_2]
+                ]
 
-                t_stat, p_value = stats.ttest_ind(v1, v2)
+                estatistica_t, p_valor = stats.ttest_ind(valores_1, valores_2)
 
-                comparisons.append({
-                    "metric": m,
-                    "scenario_1": s1,
-                    "scenario_2": s2,
-                    "t_stat": t_stat,
-                    "p_value": p_value,
-                    "significant": p_value < 0.01
+                comparacoes.append({
+                    "metric": metrica,
+                    "scenario_1": cenario_1,
+                    "scenario_2": cenario_2,
+                    "t_stat": estatistica_t,
+                    "p_value": p_valor,
+                    "significant": p_valor < 0.01
                 })
 
-    return pd.DataFrame(comparisons)
+    return pd.DataFrame(comparacoes)
 
 
-def sensitivity_analysis(beta_values, n_runs=N_RUNS_SENSIBILIDADE,
-                         scenario="geospatial", n_energy=N_ENERGY,
+def analise_sensibilidade(valores_beta, n_execucoes=N_EXECUCOES_SENSIBILIDADE,
+                         cenario="geospatial", n_energia=N_ENERGIA,
                          n_telecom=N_TELECOM, bairros=None):
     """Sensibilidade do IRU-P em relação a beta."""
-    results = []
+    resultados = []
 
-    for beta in beta_values:
+    for beta in valores_beta:
         print(f"  beta = {beta:.2f}...", end=" ")
-        res = run_monte_carlo(
-            n_runs    = n_runs,
-            scenario  = scenario,
-            n_energy  = n_energy,
+        resultado = executar_monte_carlo(
+            n_execucoes    = n_execucoes,
+            cenario  = cenario,
+            n_energia  = n_energia,
             n_telecom = n_telecom,
             beta      = beta,
             bairros   = bairros
         )
-        agg = aggregate_results(res)
-        results.append({
+        agregado = agregar_resultados(resultado)
+        resultados.append({
             "beta": beta,
-            "IRU-P_mean": agg["IRU-P"]["mean"],
-            "IRU-P_std": agg["IRU-P"]["std"]
+            "IRU-P_mean": agregado["IRU-P"]["media"],
+            "IRU-P_std": agregado["IRU-P"]["desvio"]
         })
-        print(f"IRU-P = {agg['IRU-P']['mean']:.3f} ± {agg['IRU-P']['std']:.3f}")
+        print(f"IRU-P = {agregado['IRU-P']['media']:.3f} ± {agregado['IRU-P']['desvio']:.3f}")
 
-    return pd.DataFrame(results)
+    return pd.DataFrame(resultados)
