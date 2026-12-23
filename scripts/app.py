@@ -12,11 +12,15 @@ from scipy import stats
 from pathlib import Path
 import random
 import warnings
-warnings.filterwarnings('ignore')
 
 SEED = 42
-random.seed(SEED)
-np.random.seed(SEED)
+
+
+def configurar_reprodutibilidade():
+    """Fixa as sementes e silencia avisos no ponto de entrada."""
+    random.seed(SEED)
+    np.random.seed(SEED)
+    warnings.filterwarnings('ignore')
 
 
 # =============================================================================
@@ -553,6 +557,7 @@ def sensitivity_analysis(beta_values, n_runs=50, scenario="geospatial",
 # =============================================================================
 
 def main():
+    configurar_reprodutibilidade()
     print("=" * 70)
     print("MODELO DE FALHAS EM CASCATA - RECIFE (VERSÃO CALIBRADA)")
     print("=" * 70)
@@ -663,38 +668,32 @@ def main():
 
 
 
-if __name__ == "__main__":
-    results = main()
-
 # =============================================================================
 # GERAÇÃO DE FIGURAS PARA ARTIGO CIENTÍFICO
-# Adicionar este bloco APÓS a execução da função main()
 # =============================================================================
 
-import matplotlib.pyplot as plt
-import matplotlib as mpl
-import seaborn as sns
-import numpy as np
+def configurar_estilo_artigo():
+    """Configura o estilo de publicação para as figuras do artigo."""
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "DejaVu Serif"],
+        "font.size": 12,
+        "axes.labelsize": 14,
+        "axes.titlesize": 16,
+        "xtick.labelsize": 12,
+        "ytick.labelsize": 12,
+        "legend.fontsize": 12,
+        "figure.dpi": 300,
+        "savefig.dpi": 300,
+        "savefig.bbox": "tight"
+    })
 
-# Configuração de estilo para publicações acadêmicas
-plt.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["Times New Roman", "DejaVu Serif"],
-    "font.size": 12,
-    "axes.labelsize": 14,
-    "axes.titlesize": 16,
-    "xtick.labelsize": 12,
-    "ytick.labelsize": 12,
-    "legend.fontsize": 12,
-    "figure.dpi": 300,
-    "savefig.dpi": 300,
-    "savefig.bbox": "tight"
-})
 
 def gerar_figuras_artigo(results, bairros_gdf):
     """
     Gera as 3 figuras principais do artigo a partir dos resultados da simulação.
     """
+    configurar_estilo_artigo()
     Path("figuras").mkdir(exist_ok=True)
     
     # =========================================================================
@@ -842,9 +841,8 @@ def gerar_figuras_artigo(results, bairros_gdf):
     print("TODAS AS FIGURAS FORAM GERADAS COM SUCESSO NA PASTA 'figuras/'")
     print("="*70)
 
-# =============================================================================
-# CHAMADA DA GERAÇÃO DE FIGURAS
-# (Descomente a linha abaixo se estiver rodando tudo de uma vez)
-bairros_gdf, _ = carregar_dados_recife()
-gerar_figuras_artigo(results, bairros_gdf)
+if __name__ == "__main__":
+    results = main()
+    bairros_gdf, _ = carregar_dados_recife()
+    gerar_figuras_artigo(results, bairros_gdf)
 

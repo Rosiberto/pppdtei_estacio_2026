@@ -1,34 +1,35 @@
 import networkx as nx
 import numpy as np
-import matplotlib.pyplot as plt
 import random as rand
 import pandas as pd
 
-# dados reais horário de preciptação do INMET
-df_chuva = pd.read_csv("csv/dados_tratados/chuva_horaria_recife.csv")
 
-# Converter data/hora
-df_chuva["data_hora"] = pd.to_datetime(
-    df_chuva["data_hora"]
-)
+def carregar_serie_chuva():
+    """Carrega a série horária de precipitação do INMET."""
+    # dados reais horário de preciptação do INMET
+    df_chuva = pd.read_csv("csv/dados_tratados/chuva_horaria_recife.csv")
 
-# Garantir que precipitação seja numérica
-df_chuva["precipitacao_mm"] = pd.to_numeric(
-    df_chuva["precipitacao_mm"],
-    errors="coerce"
-)
+    # Converter data/hora
+    df_chuva["data_hora"] = pd.to_datetime(
+        df_chuva["data_hora"]
+    )
 
-# Ordenar pela data/hora
-df_chuva = df_chuva.sort_values("data_hora")
+    # Garantir que precipitação seja numérica
+    df_chuva["precipitacao_mm"] = pd.to_numeric(
+        df_chuva["precipitacao_mm"],
+        errors="coerce"
+    )
 
-# Remover valores ausentes
-df_chuva = df_chuva.dropna(
-    subset=["precipitacao_mm"]
-)
+    # Ordenar pela data/hora
+    df_chuva = df_chuva.sort_values("data_hora")
 
-# Série de precipitação observada
-rain_series = df_chuva["precipitacao_mm"].to_numpy()
+    # Remover valores ausentes
+    df_chuva = df_chuva.dropna(
+        subset=["precipitacao_mm"]
+    )
 
+    # Série de precipitação observada
+    return df_chuva["precipitacao_mm"].to_numpy()
 
 
 class CascadingFailureModel:
@@ -221,19 +222,25 @@ class CascadingFailureModel:
         return self.history
 
 
-model = CascadingFailureModel(
-    n_energy        = 40,
-    n_telecom       = 40,
-    alpha           = 0.08, # quanto > alpha, > a probabilidade de falha provocada pela chuva
-    beta            = 0.6,  # se o componente elétrico do qual um componente de telecom depende falhar, existe 60% de probabilidade do componente de telecom falhar também.
-    dependency_type = "partial"  # ou "total"
-)
+def main():
+    rain_series = carregar_serie_chuva()
+    model = CascadingFailureModel(
+        n_energy        = 40,
+        n_telecom       = 40,
+        alpha           = 0.08, # quanto > alpha, > a probabilidade de falha provocada pela chuva
+        beta            = 0.6,  # se o componente elétrico do qual um componente de telecom depende falhar, existe 60% de probabilidade do componente de telecom falhar também.
+        dependency_type = "partial"  # ou "total"
+    )
 
-# comentado para usar dados reais de precipitação do INMET
-'''
-resilience = model.simulate(T=20)
-'''
-resilience = model.simulate(rain_series)
+    # comentado para usar dados reais de precipitação do INMET
+    '''
+    resilience = model.simulate(T=20)
+    '''
+    resilience = model.simulate(rain_series)
 
-print("Histórico de Resiliência:", resilience)
-print("Robustez Média:", np.mean(resilience))
+    print("Histórico de Resiliência:", resilience)
+    print("Robustez Média:", np.mean(resilience))
+
+
+if __name__ == "__main__":
+    main()
