@@ -22,9 +22,28 @@ T_MAXIMO = 30
 
 # Caminhos relativos à raiz do projeto.
 RAIZ_PROJETO = Path(__file__).resolve().parent.parent
+DADOS_BRUTOS = RAIZ_PROJETO / "csv" / "dados_brutos"
 DADOS_TRATADOS = RAIZ_PROJETO / "csv" / "dados_tratados"
-CAMINHO_BAIRROS = DADOS_TRATADOS / "bairros_recife_base.geojson"
-CAMINHO_CHUVA = DADOS_TRATADOS / "chuva_horaria_recife.csv"
+TABELAS_AUXILIARES = RAIZ_PROJETO / "csv" / "tabelas_auxiliares"
+
+# Entradas do pipeline de dados.
+CAMINHO_BAIRROS_BRUTO = DADOS_BRUTOS / "bairros_recife" / "bairros-do-recife.geojson"
+CAMINHO_AGREGADOS_IBGE = DADOS_BRUTOS / "ibge" / "Agregados_por_bairros_basico_BR.csv"
+CAMINHO_CHUVA_INMET = (
+    DADOS_BRUTOS / "chuvas" / "INMET_NE_PE_A301_RECIFE_01-01-2005_A_31-12-2005.CSV"
+)
+CAMINHO_CORRESPONDENCIA_BAIRROS = TABELAS_AUXILIARES / "correspondencia_bairros.csv"
+
+# Saídas do pipeline e entradas do modelo.
+CAMINHO_BAIRROS_TRATADOS = DADOS_TRATADOS / "bairros_recife.geojson"
+CAMINHO_BAIRROS_CSV = DADOS_TRATADOS / "bairros_recife.csv"
+CAMINHO_BAIRROS_GPKG = DADOS_TRATADOS / "bairros_recife.gpkg"
+CAMINHO_POPULACAO_BAIRROS = DADOS_TRATADOS / "populacao_bairros_recife.csv"
+CAMINHO_BAIRROS_BASE = DADOS_TRATADOS / "bairros_recife_base.geojson"
+CAMINHO_BAIRROS_BASE_CSV = DADOS_TRATADOS / "bairros_recife_base.csv"
+CAMINHO_CHUVA_HORARIA = DADOS_TRATADOS / "chuva_horaria_recife.csv"
+CAMINHO_CHUVA_DIARIA = DADOS_TRATADOS / "chuva_diaria_recife.csv"
+
 PASTA_RESULTADOS = RAIZ_PROJETO / "resultados"
 PASTA_FIGURAS = RAIZ_PROJETO / "figuras"
 
